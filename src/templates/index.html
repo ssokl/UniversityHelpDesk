@@ -1,0 +1,39 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кабинет поддержки</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f5f7;color:#15304a;font:16px/1.5 "Segoe UI",sans-serif;margin:auto;width:min(94%,940px)}
+header,nav,.line{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{margin:28px 0;border-bottom:1px solid #c8d6dd;padding-bottom:18px}article{background:white;border:1px solid #dae3e9;border-radius:16px;margin:18px 0;padding:24px}
+h1,h2{line-height:1.2;margin:8px 0 16px}h2{font-size:21px}small,footer{color:#486575}footer{margin:28px 0}
+input,select,textarea,button,nav a{font:inherit;border:1px solid #abc1cb;border-radius:8px;padding:10px 14px}
+input,textarea,select{width:100%;margin:5px 0 14px;background:#fbfcfe}button,nav a{cursor:pointer;background:#07685e;color:white;border:0;text-decoration:none;margin:4px 0}
+a{color:#08665d}nav{justify-content:flex-start}nav a{background:#e2f4ef;color:#075e56}nav a.on{background:#11455e;color:white}
+p{white-space:pre-line;overflow-wrap:anywhere}aside{border-left:3px solid #70bdb2;padding-left:16px;margin:16px 0}strong{color:#006358}
+</style>
+{% macro csrf() %}<input type=hidden name=token value="{{session.token}}">{% endmacro %}
+<header><b>UniversityHelpDesk &nbsp; / &nbsp; Поддержка</b>
+{% if user %}<form method=post>{{csrf()}}{{roles[role]}} · {{user}} <button name=act value="Выход">Выход</button></form>{% endif %}</header>
+{% if not user %}
+<article style="max-width:440px;margin:8vh auto"><small>УЧЕБНЫЙ СТЕНД</small><h1>Вход в кабинет</h1>
+<p>Используйте только локальную учебную запись. Не вводите пароль университета.</p>
+{% if error %}<p role=alert>{{error}}</p>{% endif %}
+<form method=post>{{csrf()}}<label>Логин<input name=login required></label><label>Пароль<input type=password name=password required></label><button>Войти</button></form></article>
+{% elif role=='admin' %}
+<h1>Категории обращений</h1><p>Отключение скрывает категорию для новых заявок. История сохраняется.</p>
+{% for cat,flag in categories.items() %}<article><form class=line method=post>{{csrf()}}<input type=hidden name=category value="{{cat}}"><b>{{cat}}</b><button name=act value="Изменить">{{'Отключить' if flag else 'Включить'}}</button></form></article>{% endfor %}
+{% else %}
+{% if role=='student' %}<article><h2>С чем нужна помощь?</h2>
+<nav>{% for cat in active %}<a class="{{'on' if cat==selected}}" href="{{url_for('home',cat=cat)}}">{{cat}}</a>{% else %}Приём заявок временно приостановлен.{% endfor %}</nav>
+{% if selected in active %}<form method=post>{{csrf()}}<input type=hidden name=category value="{{selected}}">
+<p>Не указывайте пароли. Если ответ неизвестен, напишите «не знаю».</p>
+{% for q in active[selected] %}<label>{{q}}<input required maxlength=200 pattern=".*\S.*" name="{{q}}"></label>{% endfor %}
+<label>Что произошло?<textarea required maxlength=1500 name=desc rows=3></textarea></label><button name=act value="Отправить">Отправить</button></form>{% endif %}</article>{% endif %}
+<div class=line><h1>{{'Мои обращения' if role=='student' else 'Очередь заявок'}}</h1><a href="/?export=1">Скачать журнал Word</a></div>
+{% for t in rows %}<article id="t{{t.id}}"><div class=line><h2>№ {{t.id}} · {{t.category}}</h2><strong>{{t.state}}</strong></div><p>{{t.body}}</p>
+{% for e in history[t.id] %}<aside><small>{{e.stamp}} UTC · {{e.author}} · {{e.state}}</small><p>{{e.note}}</p></aside>{% endfor %}
+{% set opts=actions.get((role,t.state),{}) %}
+{% if opts %}<form method=post>{{csrf()}}<input type=hidden name=id value="{{t.id}}">
+{% if t.state!='Новая' %}<label>Комментарий<textarea name=note required maxlength=1500 rows=2></textarea></label>{% endif %}
+{% for op in opts %}<button name=act value="{{op}}" {% if op=='Подтвердить' %}formnovalidate{% endif %}>{{op}}</button> {% endfor %}</form>{% endif %}</article>
+{% else %}<article>Пока нет обращений.</article>{% endfor %}{% endif %}
+<footer>UniversityHelpDesk · Локальный учебный проект</footer></html>

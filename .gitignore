@@ -17,3 +17,11 @@ secrets.json
 *.docx
 *.zip
 private/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.sqlite*
+*.local.json
+*.local.txt
+instance/
